@@ -1,5 +1,8 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, Sparkles, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,60 +13,304 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { pricingPlans } from "@/config/marketing";
+import {
+  COMPARISON_ROWS,
+  ORDERED_PLANS,
+  type BillingInterval,
+} from "@/config/pricing";
 import { cn } from "@/lib/utils";
 
-export function PricingGrid() {
+function fireFunnelEvent(payload: {
+  eventName: string;
+  planTier?: string;
+  billingInterval?: BillingInterval;
+  sourcePath?: string;
+}) {
+  fetch("/api/analytics/funnel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export function PricingGrid({ showComparison = true }: { showComparison?: boolean }) {
+  const [interval, setInterval] = useState<BillingInterval>("month");
+
+  useEffect(() => {
+    fireFunnelEvent({
+      eventName: "pricing_visit",
+      billingInterval: "month",
+      sourcePath:
+        typeof window !== "undefined" ? window.location.pathname : "/pricing",
+    });
+  }, []);
+
+  function handleToggle(next: BillingInterval) {
+    setInterval(next);
+    fireFunnelEvent({
+      eventName: "billing_interval_select",
+      billingInterval: next,
+      sourcePath:
+        typeof window !== "undefined" ? window.location.pathname : "/pricing",
+    });
+  }
+
   return (
-    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-      {pricingPlans.map((plan) => (
-        <Card
-          key={plan.id}
-          className={cn(
-            "flex flex-col",
-            plan.highlighted && "border-primary shadow-md ring-1 ring-primary/20"
-          )}
+    <div className="space-y-12">
+      {/* Monthly / Annual Billing Toggle */}
+      <div className="flex flex-col items-center gap-3">
+        <div
+          role="group"
+          aria-label="Billing interval"
+          className="inline-flex items-center rounded-full border border-border bg-muted/60 p-1"
         >
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">{plan.name}</CardTitle>
-              {plan.highlighted ? <Badge>Most Popular</Badge> : null}
-            </div>
-            <div className="pt-2 flex items-baseline gap-1">
-              <span className="text-3xl font-bold tracking-tight">
-                ${plan.priceMonthly}
-              </span>
-              <span className="text-sm text-muted-foreground">/month</span>
-            </div>
-            <CardDescription className="pt-1">{plan.description}</CardDescription>
-          </CardHeader>
+          <button
+            type="button"
+            onClick={() => handleToggle("month")}
+            className={cn(
+              "rounded-full px-5 py-2 text-sm font-medium transition-all",
+              interval === "month"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Monthly billing
+          </button>
+          <button
+            type="button"
+            onClick={() => handleToggle("year")}
+            className={cn(
+              "rounded-full px-5 py-2 text-sm font-medium transition-all flex items-center gap-2",
+              interval === "year"
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <span>Annual billing</span>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                interval === "year"
+                  ? "bg-white/20 text-white"
+                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+              )}
+            >
+              2 months free
+            </span>
+          </button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {interval === "year"
+            ? "Billed annually — save up to $198/year (2 months free). Renews yearly; cancel anytime."
+            : "Billed monthly — switch to annual anytime and get 2 months free."}
+        </p>
+      </div>
 
-          <CardContent className="flex-1">
-            <ul className="space-y-2.5 text-sm">
-              {plan.features.map((feature) => (
-                <li key={feature} className="flex items-start gap-2">
-                  <Check
-                    className="h-4 w-4 text-primary shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span className="text-muted-foreground">{feature}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
+      {/* 4-Tier Plan Cards */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {ORDERED_PLANS.map((plan) => {
+          const isAnnual = interval === "year";
+          const displayPrice =
+            plan.priceMonthly === 0
+              ? 0
+              : isAnnual
+                ? plan.priceAnnual
+                : plan.priceMonthly;
+          const periodLabel =
+            plan.priceMonthly === 0
+              ? "/forever"
+              : isAnnual
+                ? "/year"
+                : "/month";
 
-          <CardFooter>
-            <Link href={`/register?plan=${plan.id}`} className="w-full">
-              <Button
-                variant={plan.highlighted ? "default" : "outline"}
-                className="w-full"
-              >
-                {plan.ctaLabel}
-              </Button>
-            </Link>
-          </CardFooter>
-        </Card>
-      ))}
+          return (
+            <Card
+              key={plan.tier}
+              className={cn(
+                "flex flex-col relative transition-all",
+                plan.highlighted &&
+                  "border-primary shadow-lg ring-2 ring-primary/25"
+              )}
+            >
+              <CardHeader className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-lg">{plan.name}</CardTitle>
+                  {plan.badge ? (
+                    <Badge
+                      variant={plan.highlighted ? "default" : "secondary"}
+                      className="text-[11px]"
+                    >
+                      {plan.highlighted ? (
+                        <Sparkles className="mr-1 h-3 w-3" />
+                      ) : null}
+                      {plan.badge}
+                    </Badge>
+                  ) : null}
+                </div>
+
+                <div className="pt-1">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-bold tracking-tight">
+                      ${displayPrice}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {periodLabel}
+                    </span>
+                  </div>
+                  {isAnnual && plan.annualSavings > 0 ? (
+                    <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                      Save ${plan.annualSavings}/year (2 months free)
+                    </p>
+                  ) : plan.priceMonthly > 0 ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Or ${plan.priceAnnual}/year (2 months free)
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      No credit card required
+                    </p>
+                  )}
+                </div>
+
+                <CardDescription className="pt-1 leading-relaxed">
+                  {plan.description}
+                </CardDescription>
+
+                {plan.tier === "business" ? (
+                  <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs font-medium text-primary flex items-center gap-2">
+                    <Users className="h-3.5 w-3.5 shrink-0" />
+                    <span>Up to 5 team members included. No per-user fees.</span>
+                  </div>
+                ) : null}
+              </CardHeader>
+
+              <CardContent className="flex-1 space-y-4">
+                <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs space-y-1">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Estimates</span>
+                    <span className="font-semibold text-foreground">
+                      {plan.monthlyEstimateLabel}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">AI drafts</span>
+                    <span className="font-semibold text-foreground">
+                      {plan.monthlyAiLimit} / month
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Team seats</span>
+                    <span className="font-semibold text-foreground">
+                      {plan.teamMemberLimit === 1
+                        ? "1 user"
+                        : `Up to ${plan.teamMemberLimit} users`}
+                    </span>
+                  </div>
+                </div>
+
+                <ul className="space-y-2 text-sm">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2">
+                      <Check
+                        className="h-4 w-4 text-primary shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span className="text-muted-foreground">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+
+              <CardFooter>
+                <Link
+                  href={`/register?plan=${plan.tier}&interval=${interval}`}
+                  className="w-full"
+                  onClick={() =>
+                    fireFunnelEvent({
+                      eventName: "plan_select",
+                      planTier: plan.tier,
+                      billingInterval: interval,
+                      sourcePath:
+                        typeof window !== "undefined"
+                          ? window.location.pathname
+                          : "/pricing",
+                    })
+                  }
+                >
+                  <Button
+                    variant={plan.highlighted ? "default" : "outline"}
+                    className="w-full"
+                  >
+                    {plan.ctaLabel}
+                  </Button>
+                </Link>
+              </CardFooter>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Transparent Feature & Usage Comparison Table */}
+      {showComparison ? (
+        <div className="space-y-4">
+          <div className="text-center space-y-1">
+            <h2 className="text-2xl font-bold tracking-tight">
+              Transparent Plan Comparison
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Every numerical allowance and workflow permission — zero hidden seat fees.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/40">
+                  <th className="py-3 px-4 text-left font-semibold">Feature</th>
+                  <th className="py-3 px-4 text-center font-semibold">
+                    Free ($0)
+                  </th>
+                  <th className="py-3 px-4 text-center font-semibold">
+                    Starter ({interval === "year" ? "$190/yr" : "$19/mo"})
+                  </th>
+                  <th className="py-3 px-4 text-center font-semibold text-primary">
+                    Professional ({interval === "year" ? "$490/yr" : "$49/mo"})
+                  </th>
+                  <th className="py-3 px-4 text-center font-semibold">
+                    Business ({interval === "year" ? "$990/yr" : "$99/mo"})
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.feature} className="hover:bg-muted/20">
+                    <td className="py-3 px-4 font-medium">{row.feature}</td>
+                    <td className="py-3 px-4 text-center text-muted-foreground">
+                      {row.free}
+                    </td>
+                    <td className="py-3 px-4 text-center text-muted-foreground">
+                      {row.starter}
+                    </td>
+                    <td className="py-3 px-4 text-center font-medium text-foreground bg-primary/[0.03]">
+                      {row.professional}
+                    </td>
+                    <td className="py-3 px-4 text-center text-muted-foreground">
+                      {row.business}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="text-xs text-muted-foreground text-center">
+            *Unlimited estimates on Professional and Business are subject to our
+            reasonable fair-use policy and monthly AI generation allowances (100
+            AI drafts/month on Professional, 300 AI drafts/month on Business).
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

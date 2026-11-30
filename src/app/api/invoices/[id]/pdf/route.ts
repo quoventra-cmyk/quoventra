@@ -9,6 +9,7 @@ import {
   type PdfBusinessInfo,
   type PdfLineItem,
 } from "@/lib/pdf/estimate-document";
+import { getBusinessEntitlements } from "@/services/subscriptions/entitlements";
 
 export async function GET(
   request: NextRequest,
@@ -27,7 +28,7 @@ export async function GET(
   const { id } = await contextParams.params;
   const insforge = await createInsForgeServerClient();
 
-  const [{ data: invoice }, { data: items }] = await Promise.all([
+  const [{ data: invoice }, { data: items }, entitlements] = await Promise.all([
     insforge.database
       .from("invoices")
       .select("*")
@@ -40,6 +41,7 @@ export async function GET(
       .eq("invoice_id", id)
       .eq("business_id", businessContext.business.id)
       .order("sort_order", { ascending: true }),
+    getBusinessEntitlements(businessContext.business.id),
   ]);
 
   if (!invoice) {
@@ -105,6 +107,7 @@ export async function GET(
       customerAddress: invoice.customer_address,
       business: businessInfo,
       items: (items ?? []) as PdfLineItem[],
+      showViralBranding: entitlements.showViralBranding,
     })
   );
 

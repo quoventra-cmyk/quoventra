@@ -8,6 +8,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/industries",
     "/pricing",
     "/how-it-works",
+    "/free-ai-estimate-generator",
+    "/migrate",
+    "/vs/jobber",
+    "/vs/housecall-pro",
+    "/vs/joist",
+    "/jobber-alternative",
+    "/contractor-estimating-software",
     "/about",
     "/contact",
     "/preview",
@@ -22,7 +29,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${siteConfig.url}${route}`,
     lastModified: new Date(),
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : 0.7,
+    priority:
+      route === ""
+        ? 1
+        : route === "/pricing" ||
+            route === "/vs/jobber" ||
+            route === "/free-ai-estimate-generator"
+          ? 0.9
+          : 0.7,
   }));
 }
-

@@ -1,3 +1,4 @@
+import { PLAN_CATALOG, type BillingInterval } from "@/config/pricing";
 import { createInsForgeServerClient } from "@/lib/database/server";
 import type { SubscriptionTier } from "@/types";
 
@@ -5,7 +6,9 @@ export interface BusinessEntitlements {
   tier: SubscriptionTier;
   planName: string;
   status: string;
+  billingInterval: BillingInterval;
   priceMonthlyCents: number;
+  priceAnnualCents: number;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   limits: {
@@ -24,14 +27,22 @@ export interface BusinessEntitlements {
   canUseAI: boolean;
   canAddCustomer: boolean;
   canAddTeamMember: boolean;
+  allowEmailDelivery: boolean;
+  allowInvoiceConversion: boolean;
+  invoiceConversionLevel: "none" | "basic" | "advanced";
+  allowClientApprovalLinks: boolean;
+  allowRevisionRequests: boolean;
+  allowPaymentTracking: boolean;
   allowCustomBranding: boolean;
   allowAutomation: boolean;
+  showViralBranding: boolean;
   showAds: boolean;
 }
 
 /**
  * Centralized subscription entitlement resolver.
- * Never trusts frontend-supplied subscription status.
+ * Combines live Supabase subscription status & plan limits with the canonical
+ * PLAN_CATALOG permissions. Never trusts frontend-supplied subscription state.
  */
 export async function getBusinessEntitlements(
   businessId: string
@@ -60,7 +71,7 @@ export async function getBusinessEntitlements(
     insforge.database
       .from("subscriptions")
       .select(
-        "tier, status, current_period_end, cancel_at_period_end, plan:subscription_plans(*)"
+        "tier, status, billing_interval, current_period_end, cancel_at_period_end, plan:subscription_plans(*)"
       )
       .eq("business_id", businessId)
       .maybeSingle(),
@@ -99,6 +110,7 @@ export async function getBusinessEntitlements(
     tier?: SubscriptionTier;
     name?: string;
     price_monthly_cents?: number;
+    price_annual_cents?: number;
     monthly_estimate_limit?: number;
     monthly_ai_limit?: number;
     customer_limit?: number;
@@ -109,11 +121,16 @@ export async function getBusinessEntitlements(
   } | null;
 
   const tier: SubscriptionTier = rawPlan?.tier ?? "free";
+  const catalog = PLAN_CATALOG[tier] ?? PLAN_CATALOG.free;
+  const billingInterval: BillingInterval =
+    subRow?.billing_interval === "year" ? "year" : "month";
+
   const limits = {
-    monthlyEstimates: rawPlan?.monthly_estimate_limit ?? 10,
-    monthlyAI: rawPlan?.monthly_ai_limit ?? 10,
-    customers: rawPlan?.customer_limit ?? 25,
-    teamMembers: rawPlan?.team_member_limit ?? 1,
+    monthlyEstimates:
+      rawPlan?.monthly_estimate_limit ?? catalog.monthlyEstimateLimit,
+    monthlyAI: rawPlan?.monthly_ai_limit ?? catalog.monthlyAiLimit,
+    customers: rawPlan?.customer_limit ?? catalog.customerLimit,
+    teamMembers: rawPlan?.team_member_limit ?? catalog.teamMemberLimit,
   };
 
   const usage = {
@@ -136,7 +153,9 @@ export async function getBusinessEntitlements(
         tier: "business",
         planName: "Admin All-Access",
         status: "active",
+        billingInterval: "year",
         priceMonthlyCents: 0,
+        priceAnnualCents: 0,
         currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
         limits: {
@@ -150,18 +169,31 @@ export async function getBusinessEntitlements(
         canUseAI: true,
         canAddCustomer: true,
         canAddTeamMember: true,
+        allowEmailDelivery: true,
+        allowInvoiceConversion: true,
+        invoiceConversionLevel: "advanced",
+        allowClientApprovalLinks: true,
+        allowRevisionRequests: true,
+        allowPaymentTracking: true,
         allowCustomBranding: true,
         allowAutomation: true,
+        showViralBranding: false,
         showAds: false,
       };
     }
   }
 
+  const allowCustomBranding =
+    rawPlan?.allow_custom_branding ?? catalog.allowCustomBranding;
+  const allowAutomation = rawPlan?.allow_automation ?? catalog.allowAutomation;
+
   return {
     tier,
-    planName: rawPlan?.name ?? "Free",
+    planName: rawPlan?.name ?? catalog.name,
     status: subRow?.status ?? "active",
-    priceMonthlyCents: rawPlan?.price_monthly_cents ?? 0,
+    billingInterval,
+    priceMonthlyCents: rawPlan?.price_monthly_cents ?? catalog.priceMonthlyCents,
+    priceAnnualCents: rawPlan?.price_annual_cents ?? catalog.priceAnnualCents,
     currentPeriodEnd: subRow?.current_period_end ?? null,
     cancelAtPeriodEnd: Boolean(subRow?.cancel_at_period_end),
     limits,
@@ -170,9 +202,15 @@ export async function getBusinessEntitlements(
     canUseAI: usage.aiThisMonth < limits.monthlyAI,
     canAddCustomer: usage.customersTotal < limits.customers,
     canAddTeamMember: usage.teamMembersTotal < limits.teamMembers,
-    allowCustomBranding: Boolean(rawPlan?.allow_custom_branding),
-    allowAutomation: Boolean(rawPlan?.allow_automation),
-    showAds: rawPlan?.show_ads ?? true,
+    allowEmailDelivery: catalog.allowEmailDelivery,
+    allowInvoiceConversion: catalog.allowInvoiceConversion,
+    invoiceConversionLevel: catalog.invoiceConversionLevel,
+    allowClientApprovalLinks: catalog.allowClientApprovalLinks,
+    allowRevisionRequests: catalog.allowRevisionRequests,
+    allowPaymentTracking: catalog.allowPaymentTracking,
+    allowCustomBranding,
+    allowAutomation,
+    showViralBranding: !allowCustomBranding,
+    showAds: rawPlan?.show_ads ?? catalog.showAds,
   };
 }
-

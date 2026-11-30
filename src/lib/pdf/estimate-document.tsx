@@ -60,6 +60,7 @@ export interface EstimatePdfProps {
   customerAddress?: string | null;
   business: PdfBusinessInfo;
   items: PdfLineItem[];
+  showViralBranding?: boolean;
 }
 
 export function EstimatePdfDocument(props: EstimatePdfProps) {
@@ -424,8 +425,16 @@ export function EstimatePdfDocument(props: EstimatePdfProps) {
 
           <View style={s.footerBar}>
             <Text>{props.business.email || props.business.name}</Text>
-            <Text>{props.business.phone || "Generated with Quoventra"}</Text>
-            <Text>{props.business.website || "quoventraa.com"}</Text>
+            <Text>
+              {props.showViralBranding
+                ? "Created with Quoventra — AI-powered estimates and invoicing"
+                : props.business.phone || ""}
+            </Text>
+            <Text>
+              {props.showViralBranding
+                ? "quoventraa.com"
+                : props.business.website || ""}
+            </Text>
           </View>
         </Page>
       </Document>
@@ -1054,6 +1063,26 @@ export function EstimatePdfDocument(props: EstimatePdfProps) {
             </View>
           </View>
         </View>
+
+        {props.showViralBranding ? (
+          <View
+            style={{
+              position: "absolute",
+              bottom: 14,
+              left: 40,
+              right: 40,
+              flexDirection: "row",
+              justifyContent: "space-between",
+              fontSize: 7.5,
+              color: "#64748b",
+            }}
+          >
+            <Text>
+              Created with Quoventra — AI-powered estimates and invoicing
+            </Text>
+            <Text>quoventraa.com</Text>
+          </View>
+        ) : null}
 
         <View style={styles.bottomBanner} />
       </Page>

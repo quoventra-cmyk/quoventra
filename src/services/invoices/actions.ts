@@ -8,7 +8,9 @@ import {
   type ActiveBusinessContext,
 } from "@/lib/auth/session";
 import { createInsForgeServerClient } from "@/lib/database/server";
+import { recordFunnelEvent } from "@/lib/analytics/funnel";
 import { calculateDocumentPricing } from "@/lib/pricing/engine";
+import { getBusinessEntitlements } from "@/services/subscriptions/entitlements";
 
 const invoiceItemSchema = z.object({
   name: z.string().trim().min(1, "Line item name is required."),
@@ -127,6 +129,15 @@ export async function convertQuotationToInvoiceAction(
     return { ok: false, error: "Complete business onboarding first." };
   }
 
+  const entitlements = await getBusinessEntitlements(context.business.id);
+  if (!entitlements.allowInvoiceConversion) {
+    return {
+      ok: false,
+      error:
+        "Invoice conversion requires the Starter plan ($19/month) or higher. Upgrade in Subscription & Billing to convert quotations into invoices.",
+    };
+  }
+
   const insforge = await createInsForgeServerClient();
   const [{ data: quotation }, { data: items }] = await Promise.all([
     insforge.database
@@ -212,6 +223,13 @@ export async function convertQuotationToInvoiceAction(
       error: invErr?.message ?? "Failed to convert quotation to invoice.",
     };
   }
+
+  void recordFunnelEvent({
+    eventName: "first_invoice",
+    businessId: context.business.id,
+    planTier: entitlements.tier,
+    sourcePath: "/dashboard/invoices",
+  });
 
   if (items && items.length > 0) {
     await insforge.database.from("invoice_items").insert(
@@ -534,6 +552,15 @@ export async function recordInvoicePaymentAction(
   const user = await requireAuthUser();
   const context = await getActiveBusinessContext(user.id);
   if (!context) return { ok: false, error: "Unauthorized" };
+
+  const entitlements = await getBusinessEntitlements(context.business.id);
+  if (!entitlements.allowPaymentTracking) {
+    return {
+      ok: false,
+      error:
+        "Payment tracking requires the Professional plan ($49/month) or higher. Upgrade in Subscription & Billing to record partial and full payments.",
+    };
+  }
 
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) {

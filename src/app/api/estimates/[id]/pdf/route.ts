@@ -4,11 +4,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getActiveBusinessContext, getCurrentAuthUser } from "@/lib/auth/session";
 import { createInsForgeServerClient } from "@/lib/database/server";
+import { recordFunnelEvent } from "@/lib/analytics/funnel";
 import {
   EstimatePdfDocument,
   type PdfBusinessInfo,
   type PdfLineItem,
 } from "@/lib/pdf/estimate-document";
+import { getBusinessEntitlements } from "@/services/subscriptions/entitlements";
 
 export async function GET(
   request: NextRequest,
@@ -27,7 +29,7 @@ export async function GET(
   const { id } = await contextParams.params;
   const insforge = await createInsForgeServerClient();
 
-  const [{ data: estimate }, { data: items }] = await Promise.all([
+  const [{ data: estimate }, { data: items }, entitlements] = await Promise.all([
     insforge.database
       .from("estimates")
       .select("*")
@@ -40,6 +42,7 @@ export async function GET(
       .eq("estimate_id", id)
       .eq("business_id", businessContext.business.id)
       .order("sort_order", { ascending: true }),
+    getBusinessEntitlements(businessContext.business.id),
   ]);
 
   if (!estimate) {
@@ -102,10 +105,19 @@ export async function GET(
       customerAddress: estimate.customer_address,
       business: businessInfo,
       items: (items ?? []) as PdfLineItem[],
+      showViralBranding: entitlements.showViralBranding,
     })
   );
 
   const download = request.nextUrl.searchParams.get("download") === "1";
+  if (download) {
+    void recordFunnelEvent({
+      eventName: "first_pdf",
+      businessId: businessContext.business.id,
+      planTier: entitlements.tier,
+      sourcePath: "/api/estimates/pdf",
+    });
+  }
   const disposition = download ? "attachment" : "inline";
 
   return new NextResponse(new Uint8Array(pdfBuffer), {

@@ -1,11 +1,15 @@
+import { ORDERED_PLANS } from "@/config/pricing";
 import type { SubscriptionTier } from "@/types";
 
 export interface PricingPlan {
   id: SubscriptionTier;
   name: string;
   priceMonthly: number;
+  priceAnnual: number;
+  annualSavings: number;
   description: string;
   highlighted?: boolean;
+  badge?: string;
   ctaLabel: string;
   features: string[];
 }
@@ -47,69 +51,18 @@ export const navLinks = [
   { href: "/resources", label: "Resources" },
 ] as const;
 
-export const pricingPlans: PricingPlan[] = [
-  {
-    id: "free",
-    name: "Free",
-    priceMonthly: 0,
-    description: "For solo operators getting started with structured estimates.",
-    ctaLabel: "Start Free",
-    features: [
-      "Limited monthly estimates",
-      "Basic quotations",
-      "Basic PDF exports",
-      "Limited customer records",
-      "Starter AI usage allowance",
-    ],
-  },
-  {
-    id: "starter",
-    name: "Starter",
-    priceMonthly: 19,
-    description: "For growing small businesses sending regular client quotes.",
-    ctaLabel: "Choose Starter",
-    features: [
-      "Higher monthly estimate volume",
-      "Full customer management",
-      "Professional document templates",
-      "Branded PDF downloads",
-      "Basic business analytics",
-      "Ad-free workspace",
-    ],
-  },
-  {
-    id: "professional",
-    name: "Professional",
-    priceMonthly: 49,
-    highlighted: true,
-    description: "For established teams automating estimates, quotes, and invoices.",
-    ctaLabel: "Choose Professional",
-    features: [
-      "Full AI estimate generation",
-      "Expanded AI usage allowance",
-      "Quotations with client approval links",
-      "Invoice conversion & tracking",
-      "Email delivery",
-      "Advanced document customization",
-      "Business analytics",
-    ],
-  },
-  {
-    id: "business",
-    name: "Business",
-    priceMonthly: 99,
-    description: "For multi-member teams needing scale, branding, and automation.",
-    ctaLabel: "Choose Business",
-    features: [
-      "Highest usage limits",
-      "Multiple team members & roles",
-      "Advanced reporting",
-      "Custom business branding",
-      "Automated follow-ups & reminders",
-      "Priority support",
-    ],
-  },
-];
+export const pricingPlans: PricingPlan[] = ORDERED_PLANS.map((plan) => ({
+  id: plan.tier,
+  name: plan.name,
+  priceMonthly: plan.priceMonthly,
+  priceAnnual: plan.priceAnnual,
+  annualSavings: plan.annualSavings,
+  description: plan.description,
+  highlighted: plan.highlighted,
+  badge: plan.badge,
+  ctaLabel: plan.ctaLabel,
+  features: plan.features,
+}));
 
 export const coreFeatures: FeatureItem[] = [
   {

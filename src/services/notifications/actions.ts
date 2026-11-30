@@ -163,6 +163,15 @@ export async function sendDocumentEmailAction(input: {
   const context = await getActiveBusinessContext(user.id);
   if (!context) return { ok: false, error: "Unauthorized" };
 
+  const entitlements = await getBusinessEntitlements(context.business.id);
+  if (!entitlements.allowEmailDelivery) {
+    return {
+      ok: false,
+      error:
+        "Email delivery requires the Starter plan ($19/month) or higher. Upgrade in Subscription & Billing to email documents directly.",
+    };
+  }
+
   const emailCheck = z.string().trim().email().safeParse(input.recipientEmail);
   if (!emailCheck.success) {
     return {

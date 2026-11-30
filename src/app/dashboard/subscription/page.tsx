@@ -27,7 +27,7 @@ export default async function SubscriptionPage({
     insforge.database
       .from("subscription_plans")
       .select(
-        "id, tier, name, price_monthly_cents, monthly_estimate_limit, monthly_ai_limit, customer_limit, team_member_limit, allow_custom_branding, allow_automation"
+        "id, tier, name, price_monthly_cents, price_annual_cents, monthly_estimate_limit, monthly_ai_limit, customer_limit, team_member_limit, allow_custom_branding, allow_automation"
       )
       .eq("is_active", true)
       .order("price_monthly_cents", { ascending: true }),

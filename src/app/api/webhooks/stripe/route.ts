@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { getServerEnv } from "@/config/env";
+import { recordFunnelEvent } from "@/lib/analytics/funnel";
 import { getInsForgeAdminClient, getStripeClient } from "@/lib/payments/stripe";
 
 async function upsertBusinessSubscription(
@@ -10,6 +11,7 @@ async function upsertBusinessSubscription(
     planId: string;
     tier: string;
     status: string;
+    billingInterval?: "month" | "year";
     stripeSubscriptionId: string | null;
     periodStart?: string | null;
     periodEnd?: string | null;
@@ -26,6 +28,7 @@ async function upsertBusinessSubscription(
     plan_id: input.planId,
     tier: input.tier,
     status: input.status,
+    billing_interval: input.billingInterval ?? "month",
     stripe_subscription_id: input.stripeSubscriptionId,
     current_period_start: input.periodStart ?? null,
     current_period_end: input.periodEnd ?? null,
@@ -105,6 +108,8 @@ export async function POST(request: NextRequest) {
     const businessId = session.metadata?.business_id;
     const tier = session.metadata?.tier;
     const planId = session.metadata?.plan_id;
+    const billingInterval =
+      session.metadata?.billing_interval === "year" ? "year" : "month";
     const stripeSubId =
       typeof session.subscription === "string"
         ? session.subscription
@@ -116,7 +121,22 @@ export async function POST(request: NextRequest) {
         planId,
         tier,
         status: "active",
+        billingInterval,
         stripeSubscriptionId: stripeSubId,
+      });
+
+      const funnelEvent =
+        tier === "business"
+          ? "upgrade_business"
+          : tier === "professional"
+            ? "upgrade_professional"
+            : "upgrade_starter";
+      await recordFunnelEvent({
+        eventName: funnelEvent,
+        businessId,
+        planTier: tier,
+        billingInterval,
+        sourcePath: "/api/webhooks/stripe",
       });
     }
   } else if (
@@ -144,6 +164,11 @@ export async function POST(request: NextRequest) {
                   : "incomplete";
 
       const firstItem = sub.items?.data?.[0];
+      const detectedInterval =
+        firstItem?.price?.recurring?.interval === "year" ||
+        sub.metadata?.billing_interval === "year"
+          ? "year"
+          : "month";
       const periodStart = firstItem?.current_period_start
         ? new Date(firstItem.current_period_start * 1000).toISOString()
         : null;
@@ -156,11 +181,22 @@ export async function POST(request: NextRequest) {
         planId,
         tier,
         status: mappedStatus,
+        billingInterval: detectedInterval,
         stripeSubscriptionId: sub.id,
         periodStart,
         periodEnd,
         cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
       });
+
+      if (mappedStatus === "canceled") {
+        await recordFunnelEvent({
+          eventName: "subscription_canceled",
+          businessId,
+          planTier: tier,
+          billingInterval: detectedInterval,
+          sourcePath: "/api/webhooks/stripe",
+        });
+      }
     }
   } else if (event.type === "invoice.payment_failed") {
     const inv = event.data.object as Stripe.Invoice;

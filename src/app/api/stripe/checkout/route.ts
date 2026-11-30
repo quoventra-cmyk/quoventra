@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getPublicEnv } from "@/config/env";
+import { PLAN_CATALOG } from "@/config/pricing";
 import { getActiveBusinessContext, getCurrentAuthUser } from "@/lib/auth/session";
 import { createInsForgeServerClient } from "@/lib/database/server";
 import { getInsForgeAdminClient, getStripeClient } from "@/lib/payments/stripe";
 
 const bodySchema = z.object({
   tier: z.enum(["starter", "professional", "business"]),
+  interval: z.enum(["month", "year"]).default("month"),
 });
 
 export async function POST(request: NextRequest) {
@@ -36,14 +38,22 @@ export async function POST(request: NextRequest) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid plan tier." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid plan tier or billing interval." },
+      { status: 400 }
+    );
   }
+
+  const { tier, interval } = parsed.data;
+  const catalog = PLAN_CATALOG[tier];
 
   const insforge = await createInsForgeServerClient();
   const { data: plan } = await insforge.database
     .from("subscription_plans")
-    .select("id, tier, name, price_monthly_cents, stripe_price_id")
-    .eq("tier", parsed.data.tier)
+    .select(
+      "id, tier, name, price_monthly_cents, price_annual_cents, stripe_price_id, stripe_annual_price_id"
+    )
+    .eq("tier", tier)
     .eq("is_active", true)
     .maybeSingle();
 
@@ -78,16 +88,29 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL;
+  const appUrl = getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
 
-  const lineItem = plan.stripe_price_id
-    ? { price: plan.stripe_price_id, quantity: 1 }
+  const isAnnual = interval === "year";
+  const configuredPriceId = isAnnual
+    ? (plan as { stripe_annual_price_id?: string | null }).stripe_annual_price_id
+    : plan.stripe_price_id;
+
+  const unitAmount = isAnnual
+    ? (plan as { price_annual_cents?: number | null }).price_annual_cents ||
+      catalog.priceAnnualCents
+    : plan.price_monthly_cents || catalog.priceMonthlyCents;
+
+  // Never charge annual pricing on a monthly interval or vice versa
+  const lineItem = configuredPriceId
+    ? { price: configuredPriceId, quantity: 1 }
     : {
         price_data: {
           currency: "usd",
-          unit_amount: plan.price_monthly_cents,
-          recurring: { interval: "month" as const },
-          product_data: { name: `Quoventra ${plan.name} Plan` },
+          unit_amount: unitAmount,
+          recurring: { interval },
+          product_data: {
+            name: `Quoventra ${plan.name} Plan (${isAnnual ? "Annual — 2 Months Free" : "Monthly"})`,
+          },
         },
         quantity: 1,
       };
@@ -102,16 +125,17 @@ export async function POST(request: NextRequest) {
       business_id: context.business.id,
       tier: plan.tier,
       plan_id: plan.id,
+      billing_interval: interval,
     },
     subscription_data: {
       metadata: {
         business_id: context.business.id,
         tier: plan.tier,
         plan_id: plan.id,
+        billing_interval: interval,
       },
     },
   });
 
   return NextResponse.json({ url: session.url });
 }
-
