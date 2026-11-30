@@ -168,7 +168,7 @@ export async function sendDocumentEmailAction(input: {
     return {
       ok: false,
       error:
-        "Email delivery requires the Starter plan ($19/month) or higher. Upgrade in Subscription & Billing to email documents directly.",
+        "Email delivery requires the Starter plan (CA$19/month CAD) or higher. Upgrade in Subscription & Billing to email documents directly.",
     };
   }
 

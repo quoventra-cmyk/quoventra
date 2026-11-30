@@ -123,7 +123,7 @@ export function PublicAiEstimator() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="pub-rate">
-                  Your hourly labor rate (optional, USD)
+                  Your hourly labor rate (optional, CAD)
                 </Label>
                 <Input
                   id="pub-rate"

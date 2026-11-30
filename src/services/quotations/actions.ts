@@ -7,6 +7,7 @@ import {
   requireAuthUser,
   type ActiveBusinessContext,
 } from "@/lib/auth/session";
+import { isValidDocumentTemplateStyle } from "@/config/document-templates";
 import { createInsForgeServerClient } from "@/lib/database/server";
 import { calculateDocumentPricing } from "@/lib/pricing/engine";
 import type { QuotationStatus } from "@/types";
@@ -73,17 +74,9 @@ const quotationPayloadSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "Invalid color hex code.")
     .optional(),
   templateStyle: z
-    .enum([
-      "executive_sidebar",
-      "classic_banner",
-      "modern_corporate",
-      "minimal_swiss",
-      "bold_split_header",
-      "centered_prestige",
-      "sleek_agency",
-      "compact_contractor",
-      "royal_bordered",
-    ])
+    .string()
+    .trim()
+    .refine(isValidDocumentTemplateStyle, "Invalid template style.")
     .optional(),
   logoUrl: z.string().trim().max(500000).optional(),
   issueDate: z.string().trim().min(8),

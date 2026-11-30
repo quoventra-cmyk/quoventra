@@ -31,27 +31,27 @@ export default function VsJobberPage() {
         },
         {
           feature: "Pricing structure",
-          quoventra: "Flat-rate subscriptions ($0, $19, $49, $99/mo)",
+          quoventra: "Flat-rate CAD subscriptions (CA$0, CA$19, CA$49, CA$99/mo)",
           competitor: "Tiered subscriptions and applicable seat limits",
         },
         {
           feature: "Small-team pricing",
-          quoventra: "$99/month Business plan (up to 5 users included)",
+          quoventra: "CA$99/month Business plan (up to 5 users included)",
           competitor: "Verify current multi-user pricing on Jobber's site",
         },
         {
           feature: "Client approval links",
-          quoventra: "Included on Professional ($49/mo) & Business ($99/mo)",
+          quoventra: "Included on Professional (CA$49/mo) & Business (CA$99/mo)",
           competitor: "Verify current plan availability",
         },
         {
           feature: "PDF estimates & invoices",
-          quoventra: "Yes — branded PDFs on every tier",
+          quoventra: "Yes — 100 customizable templates on every tier",
           competitor: "Yes",
         },
         {
           feature: "Invoicing & payment tracking",
-          quoventra: "Starter ($19/mo) invoicing; Pro ($49/mo) payment tracking",
+          quoventra: "Starter (CA$19/mo) invoicing; Pro (CA$49/mo) payment tracking",
           competitor: "Yes",
         },
         {

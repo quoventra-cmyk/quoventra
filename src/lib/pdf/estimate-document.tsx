@@ -7,7 +7,10 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import type { DocumentTemplateStyle } from "@/components/ui/document-color-picker";
+import {
+  resolveDocumentTemplate,
+  type DocumentTemplateStyle,
+} from "@/config/document-templates";
 import { formatCurrency } from "@/lib/pricing/engine";
 
 export interface PdfBusinessInfo {
@@ -64,12 +67,16 @@ export interface EstimatePdfProps {
 }
 
 export function EstimatePdfDocument(props: EstimatePdfProps) {
+  const resolvedTpl = resolveDocumentTemplate(props.business.template_style);
   const accent =
     props.business.brand_color &&
     /^#[0-9a-fA-F]{6}$/.test(props.business.brand_color)
       ? props.business.brand_color
-      : "#2563eb";
-  const templateStyle = props.business.template_style ?? "executive_sidebar";
+      : resolvedTpl.signatureColor;
+  const templateStyle = resolvedTpl.baseLayout;
+  const useDarkHeader = Boolean(
+    resolvedTpl.darkHeader || templateStyle === "sleek_agency"
+  );
   const docLabel = props.documentLabel ?? "Estimate";
 
   const addressParts = [
@@ -85,7 +92,7 @@ export function EstimatePdfDocument(props: EstimatePdfProps) {
     templateStyle === "bold_split_header" ||
     templateStyle === "sleek_agency"
   ) {
-    const headerBg = templateStyle === "sleek_agency" ? "#0f172a" : accent;
+    const headerBg = useDarkHeader ? "#0f172a" : accent;
     const s = StyleSheet.create({
       page: {
         paddingTop: 0,

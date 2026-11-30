@@ -7,6 +7,7 @@ import {
   requireAuthUser,
   type ActiveBusinessContext,
 } from "@/lib/auth/session";
+import { isValidDocumentTemplateStyle } from "@/config/document-templates";
 import { createInsForgeServerClient } from "@/lib/database/server";
 import { recordFunnelEvent } from "@/lib/analytics/funnel";
 import { calculateDocumentPricing } from "@/lib/pricing/engine";
@@ -74,17 +75,9 @@ const invoicePayloadSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/, "Invalid color hex code.")
     .optional(),
   templateStyle: z
-    .enum([
-      "executive_sidebar",
-      "classic_banner",
-      "modern_corporate",
-      "minimal_swiss",
-      "bold_split_header",
-      "centered_prestige",
-      "sleek_agency",
-      "compact_contractor",
-      "royal_bordered",
-    ])
+    .string()
+    .trim()
+    .refine(isValidDocumentTemplateStyle, "Invalid template style.")
     .optional(),
   logoUrl: z.string().trim().max(500000).optional(),
   issueDate: z.string().trim().min(8),
@@ -134,7 +127,7 @@ export async function convertQuotationToInvoiceAction(
     return {
       ok: false,
       error:
-        "Invoice conversion requires the Starter plan ($19/month) or higher. Upgrade in Subscription & Billing to convert quotations into invoices.",
+        "Invoice conversion requires the Starter plan (CA$19/month CAD) or higher. Upgrade in Subscription & Billing to convert quotations into invoices.",
     };
   }
 
@@ -558,7 +551,7 @@ export async function recordInvoicePaymentAction(
     return {
       ok: false,
       error:
-        "Payment tracking requires the Professional plan ($49/month) or higher. Upgrade in Subscription & Billing to record partial and full payments.",
+        "Payment tracking requires the Professional plan (CA$49/month CAD) or higher. Upgrade in Subscription & Billing to record partial and full payments.",
     };
   }
 

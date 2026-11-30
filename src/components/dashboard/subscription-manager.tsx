@@ -136,8 +136,8 @@ export function SubscriptionManager({
 
   const currentPriceLabel =
     entitlements.billingInterval === "year" && entitlements.priceAnnualCents > 0
-      ? `$${(entitlements.priceAnnualCents / 100).toFixed(0)}/year`
-      : `$${(entitlements.priceMonthlyCents / 100).toFixed(0)}/month`;
+      ? `CA$${(entitlements.priceAnnualCents / 100).toFixed(0)}/year CAD`
+      : `CA$${(entitlements.priceMonthlyCents / 100).toFixed(0)}/month CAD`;
 
   return (
     <div className="space-y-6">
@@ -339,18 +339,18 @@ export function SubscriptionManager({
                   ) : null}
                 </div>
                 <div className="pt-1 flex items-baseline gap-1">
-                  <span className="text-2xl font-bold">${displayPrice}</span>
+                  <span className="text-2xl font-bold">CA${displayPrice}</span>
                   <span className="text-xs text-muted-foreground">
                     {plan.tier === "free"
                       ? "/forever"
                       : billingInterval === "year"
-                        ? "/year"
-                        : "/month"}
+                        ? "/year CAD"
+                        : "/month CAD"}
                   </span>
                 </div>
                 {billingInterval === "year" && catalog.annualSavings > 0 ? (
                   <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                    Save ${catalog.annualSavings}/year
+                    Save CA${catalog.annualSavings}/year
                   </p>
                 ) : null}
                 {plan.tier === "business" ? (
@@ -423,7 +423,7 @@ export function SubscriptionManager({
                     {isCurrent
                       ? "Current Plan"
                       : billingInterval === "year"
-                        ? `Upgrade Annual ($${displayPrice}/yr)`
+                        ? `Upgrade Annual (CA$${displayPrice}/yr)`
                         : `Upgrade to ${plan.name}`}
                   </Button>
                 )}

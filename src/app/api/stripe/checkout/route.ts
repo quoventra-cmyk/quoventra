@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     ? { price: configuredPriceId, quantity: 1 }
     : {
         price_data: {
-          currency: "usd",
+          currency: "cad",
           unit_amount: unitAmount,
           recurring: { interval },
           product_data: {

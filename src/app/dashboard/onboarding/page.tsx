@@ -52,7 +52,7 @@ export default async function OnboardingPage() {
               region: "",
               country: "US",
               postalCode: "",
-              currency: "USD",
+              currency: "CAD",
               industryId: industries[0]?.id ?? "",
               description: "",
               taxRegistrationNumber: "",

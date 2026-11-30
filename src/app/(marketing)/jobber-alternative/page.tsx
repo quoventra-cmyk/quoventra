@@ -20,7 +20,7 @@ export default function JobberAlternativePage() {
       comparisonRows={[
         {
           feature: "Monthly starting price",
-          quoventra: "$0 Free • $19 Starter • $49 Professional • $99 Business",
+          quoventra: "CA$0 Free • CA$19 Starter • CA$49 Pro • CA$99 Business (CAD)",
           competitor: "Verify current tiered & per-user pricing",
         },
         {
@@ -30,7 +30,7 @@ export default function JobberAlternativePage() {
         },
         {
           feature: "5-person team cost",
-          quoventra: "$99/month flat (or $990/year — 2 months free)",
+          quoventra: "CA$99/month flat (or CA$990/year — 2 months free)",
           competitor: "Often scales with additional user seats",
         },
         {

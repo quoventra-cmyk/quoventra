@@ -102,8 +102,8 @@ export function PricingGrid({ showComparison = true }: { showComparison?: boolea
         </div>
         <p className="text-xs text-muted-foreground">
           {interval === "year"
-            ? "Billed annually — save up to $198/year (2 months free). Renews yearly; cancel anytime."
-            : "Billed monthly — switch to annual anytime and get 2 months free."}
+            ? "All prices in Canadian Dollars (CAD). Billed annually — save up to CA$198/year (2 months free)."
+            : "All prices in Canadian Dollars (CAD). Billed monthly — switch to annual anytime and get 2 months free."}
         </p>
       </div>
 
@@ -152,7 +152,7 @@ export function PricingGrid({ showComparison = true }: { showComparison?: boolea
                 <div className="pt-1">
                   <div className="flex items-baseline gap-1">
                     <span className="text-3xl font-bold tracking-tight">
-                      ${displayPrice}
+                      CA${displayPrice}
                     </span>
                     <span className="text-sm text-muted-foreground">
                       {periodLabel}
@@ -160,11 +160,11 @@ export function PricingGrid({ showComparison = true }: { showComparison?: boolea
                   </div>
                   {isAnnual && plan.annualSavings > 0 ? (
                     <p className="mt-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                      Save ${plan.annualSavings}/year (2 months free)
+                      Save CA${plan.annualSavings}/year (2 months free)
                     </p>
                   ) : plan.priceMonthly > 0 ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Or ${plan.priceAnnual}/year (2 months free)
+                      Or CA${plan.priceAnnual}/year CAD (2 months free)
                     </p>
                   ) : (
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -269,16 +269,16 @@ export function PricingGrid({ showComparison = true }: { showComparison?: boolea
                 <tr className="border-b border-border bg-muted/40">
                   <th className="py-3 px-4 text-left font-semibold">Feature</th>
                   <th className="py-3 px-4 text-center font-semibold">
-                    Free ($0)
+                    Free (CA$0)
                   </th>
                   <th className="py-3 px-4 text-center font-semibold">
-                    Starter ({interval === "year" ? "$190/yr" : "$19/mo"})
+                    Starter ({interval === "year" ? "CA$190/yr" : "CA$19/mo"})
                   </th>
                   <th className="py-3 px-4 text-center font-semibold text-primary">
-                    Professional ({interval === "year" ? "$490/yr" : "$49/mo"})
+                    Professional ({interval === "year" ? "CA$490/yr" : "CA$49/mo"})
                   </th>
                   <th className="py-3 px-4 text-center font-semibold">
-                    Business ({interval === "year" ? "$990/yr" : "$99/mo"})
+                    Business ({interval === "year" ? "CA$990/yr" : "CA$99/mo"})
                   </th>
                 </tr>
               </thead>

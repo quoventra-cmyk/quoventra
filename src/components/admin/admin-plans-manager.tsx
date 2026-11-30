@@ -109,7 +109,7 @@ function PlanEditorCard({
         <form onSubmit={handleSave} className="space-y-3 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label>Monthly Price (USD)</Label>
+              <Label>Monthly Price (CAD)</Label>
               <Input
                 type="number"
                 step="0.01"

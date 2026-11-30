@@ -121,9 +121,9 @@ export default async function AdminSubscriptionsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">${mrr.toFixed(2)}</p>
+            <p className="text-2xl font-bold">CA${mrr.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              ARR: ${arr.toFixed(2)} / year
+              ARR: CA${arr.toFixed(2)} CAD / year
             </p>
           </CardContent>
         </Card>

@@ -1,8 +1,29 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
-import { Check, ImagePlus, LayoutTemplate, Palette, RotateCcw } from "lucide-react";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import {
+  Check,
+  ImagePlus,
+  LayoutTemplate,
+  Palette,
+  RotateCcw,
+  Search,
+} from "lucide-react";
+import {
+  DOCUMENT_TEMPLATE_STYLE_IDS,
+  DOCUMENT_TEMPLATE_STYLES,
+  TEMPLATE_CATEGORIES,
+  resolveDocumentTemplate,
+  type DocumentTemplateStyle,
+  type TemplateCategory,
+} from "@/config/document-templates";
 import { cn } from "@/lib/utils";
+
+export {
+  DOCUMENT_TEMPLATE_STYLE_IDS,
+  DOCUMENT_TEMPLATE_STYLES,
+  type DocumentTemplateStyle,
+};
 
 export const DOCUMENT_COLOR_PRESETS = [
   { name: "Royal Blue", hex: "#2563eb" },
@@ -14,73 +35,6 @@ export const DOCUMENT_COLOR_PRESETS = [
   { name: "Ocean Teal", hex: "#0d9488" },
   { name: "Rose Crimson", hex: "#e11d48" },
 ] as const;
-
-export const DOCUMENT_TEMPLATE_STYLE_IDS = [
-  "executive_sidebar",
-  "classic_banner",
-  "modern_corporate",
-  "minimal_swiss",
-  "bold_split_header",
-  "centered_prestige",
-  "sleek_agency",
-  "compact_contractor",
-  "royal_bordered",
-] as const;
-
-export type DocumentTemplateStyle =
-  (typeof DOCUMENT_TEMPLATE_STYLE_IDS)[number];
-
-export const DOCUMENT_TEMPLATE_STYLES: Array<{
-  id: DocumentTemplateStyle;
-  name: string;
-  subtitle: string;
-}> = [
-  {
-    id: "executive_sidebar",
-    name: "1. Executive Sidebar",
-    subtitle: "Bold header + left client sidebar",
-  },
-  {
-    id: "classic_banner",
-    name: "2. Classic Dual-Banner",
-    subtitle: "Top/bottom bars + 3-column details",
-  },
-  {
-    id: "modern_corporate",
-    name: "3. Modern Corporate",
-    subtitle: "Shaded header band + bordered grid",
-  },
-  {
-    id: "minimal_swiss",
-    name: "4. Minimal Swiss",
-    subtitle: "Left accent spine + clean editorial grid",
-  },
-  {
-    id: "bold_split_header",
-    name: "5. Bold Split Header",
-    subtitle: "Two-tone split banner + floating cards",
-  },
-  {
-    id: "centered_prestige",
-    name: "6. Centered Prestige",
-    subtitle: "Centered logo crest + double rule frame",
-  },
-  {
-    id: "sleek_agency",
-    name: "7. Sleek Agency",
-    subtitle: "Dark slate header + vibrant accent pill",
-  },
-  {
-    id: "compact_contractor",
-    name: "8. Contractor Pro",
-    subtitle: "4-box job metadata + signature block",
-  },
-  {
-    id: "royal_bordered",
-    name: "9. Royal Framed",
-    subtitle: "Full outer accent frame + corner badge",
-  },
-];
 
 interface DocumentColorPickerProps {
   value: string;
@@ -172,12 +126,17 @@ function TemplateMiniPreview({
   id: DocumentTemplateStyle;
   accent: string;
 }) {
-  if (id === "executive_sidebar") {
+  const resolved = resolveDocumentTemplate(id);
+  const layout = resolved.baseLayout;
+  const effectiveAccent = accent || resolved.signatureColor;
+
+  if (layout === "executive_sidebar") {
+    const headerBg = resolved.darkHeader ? "#0f172a" : effectiveAccent;
     return (
       <>
         <div
           className="h-3.5 w-full px-1 flex items-center justify-between"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: headerBg }}
         >
           <span className="h-2 w-2 rounded-2xs bg-white/95" />
           <span className="h-1 w-3 rounded-2xs bg-white/80" />
@@ -189,15 +148,15 @@ function TemplateMiniPreview({
             <div className="h-1 w-full bg-slate-200 rounded-2xs" />
             <div
               className="h-1.5 w-4 ml-auto rounded-2xs mt-1"
-              style={{ backgroundColor: accent }}
+              style={{ backgroundColor: effectiveAccent }}
             />
           </div>
         </div>
-        <div className="h-1 w-full" style={{ backgroundColor: accent }} />
+        <div className="h-1 w-full" style={{ backgroundColor: effectiveAccent }} />
       </>
     );
   }
-  if (id === "classic_banner") {
+  if (layout === "classic_banner") {
     return (
       <>
         <div className="h-1.5 w-full" style={{ backgroundColor: accent }} />
@@ -221,7 +180,7 @@ function TemplateMiniPreview({
       </>
     );
   }
-  if (id === "modern_corporate") {
+  if (layout === "modern_corporate") {
     return (
       <>
         <div className="h-1 w-full" style={{ backgroundColor: accent }} />
@@ -240,7 +199,7 @@ function TemplateMiniPreview({
       </>
     );
   }
-  if (id === "minimal_swiss") {
+  if (layout === "minimal_swiss") {
     return (
       <div className="flex h-full w-full">
         <div className="w-1.5 h-full" style={{ backgroundColor: accent }} />
@@ -263,7 +222,7 @@ function TemplateMiniPreview({
       </div>
     );
   }
-  if (id === "bold_split_header") {
+  if (layout === "bold_split_header") {
     return (
       <>
         <div className="h-4 w-full flex">
@@ -291,7 +250,7 @@ function TemplateMiniPreview({
       </>
     );
   }
-  if (id === "centered_prestige") {
+  if (layout === "centered_prestige") {
     return (
       <div className="flex-1 p-1 flex flex-col items-center space-y-1">
         <span
@@ -307,7 +266,7 @@ function TemplateMiniPreview({
       </div>
     );
   }
-  if (id === "sleek_agency") {
+  if (layout === "sleek_agency" || resolved.darkHeader) {
     return (
       <>
         <div className="h-4 w-full bg-slate-900 px-1 flex items-center justify-between">
@@ -329,7 +288,7 @@ function TemplateMiniPreview({
       </>
     );
   }
-  if (id === "compact_contractor") {
+  if (layout === "compact_contractor") {
     return (
       <div className="flex-1 p-1 space-y-1">
         <div className="flex justify-between items-center border-b border-slate-300 pb-0.5">
@@ -394,66 +353,141 @@ export function DocumentTemplatePicker({
   accentColor,
   disabled = false,
 }: DocumentTemplatePickerProps) {
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState<"All" | TemplateCategory>("All");
+
   const accent = /^#[0-9a-fA-F]{6}$/.test(accentColor)
     ? accentColor
     : "#2563eb";
 
+  const selectedTemplate = resolveDocumentTemplate(value);
+
+  const filteredTemplates = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return DOCUMENT_TEMPLATE_STYLES.filter((tpl) => {
+      if (activeCategory !== "All" && tpl.category !== activeCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        tpl.name.toLowerCase().includes(q) ||
+        tpl.subtitle.toLowerCase().includes(q) ||
+        tpl.category.toLowerCase().includes(q)
+      );
+    });
+  }, [activeCategory, search]);
+
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <LayoutTemplate
             className="h-3.5 w-3.5 text-muted-foreground"
             aria-hidden="true"
           />
-          <span>Choose Document Layout Sample (9 Designs)</span>
+          <span>
+            Choose Document Template ({DOCUMENT_TEMPLATE_STYLES.length} Designs)
+          </span>
         </div>
         <span className="text-[11px] text-muted-foreground">
-          Includes company logo on every layout
+          Selected: <strong className="text-foreground">{selectedTemplate.name}</strong>
         </span>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        {DOCUMENT_TEMPLATE_STYLES.map((tpl) => {
-          const active = value === tpl.id;
-          return (
-            <button
-              key={tpl.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange(tpl.id)}
-              className={cn(
-                "group relative flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all",
-                active
-                  ? "border-foreground bg-muted/50 ring-2 ring-foreground/15 shadow-xs"
-                  : "border-border bg-card hover:bg-muted/25"
-              )}
-            >
-              <div className="h-14 w-11 shrink-0 overflow-hidden rounded border border-border bg-white shadow-2xs flex flex-col justify-between">
-                <TemplateMiniPreview id={tpl.id} accent={accent} />
-              </div>
+      {/* Search & Category Filters */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={search}
+            disabled={disabled}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search 100 templates (e.g. plumbing, construction, minimal, dark, canadian)..."
+            className="w-full rounded-lg border border-input bg-background py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <p className="text-xs font-bold text-foreground truncate">
-                    {tpl.name}
-                  </p>
-                  {active ? (
-                    <span
-                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ backgroundColor: accent }}
-                    >
-                      <Check className="h-2.5 w-2.5" />
-                    </span>
-                  ) : null}
+        <div className="flex flex-wrap gap-1.5">
+          {TEMPLATE_CATEGORIES.map((cat) => {
+            const isActive = activeCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                disabled={disabled}
+                onClick={() => setActiveCategory(cat)}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  isActive
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                )}
+              >
+                {cat === "All" ? `All (${DOCUMENT_TEMPLATE_STYLES.length})` : cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="max-h-[340px] overflow-y-auto pr-1">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredTemplates.map((tpl) => {
+            const active = value === tpl.id;
+            const previewAccent = active ? accent : tpl.signatureColor;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange(tpl.id)}
+                className={cn(
+                  "group relative flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all",
+                  active
+                    ? "border-foreground bg-muted/50 ring-2 ring-foreground/15 shadow-xs"
+                    : "border-border bg-card hover:bg-muted/25"
+                )}
+              >
+                <div className="h-14 w-11 shrink-0 overflow-hidden rounded border border-border bg-white shadow-2xs flex flex-col justify-between">
+                  <TemplateMiniPreview id={tpl.id} accent={previewAccent} />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
-                  {tpl.subtitle}
-                </p>
-              </div>
-            </button>
-          );
-        })}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-bold text-foreground truncate">
+                      {tpl.name}
+                    </p>
+                    {active ? (
+                      <span
+                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-white"
+                        style={{ backgroundColor: accent }}
+                      >
+                        <Check className="h-2.5 w-2.5" />
+                      </span>
+                    ) : (
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                        style={{ backgroundColor: tpl.signatureColor }}
+                      />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-snug mt-0.5 truncate">
+                    {tpl.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        {filteredTemplates.length === 0 ? (
+          <p className="py-6 text-center text-xs text-muted-foreground">
+            No templates match &ldquo;{search}&rdquo;. Try another keyword or switch category.
+          </p>
+        ) : null}
       </div>
     </div>
   );
