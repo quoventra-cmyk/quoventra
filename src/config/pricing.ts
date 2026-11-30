@@ -206,6 +206,23 @@ export const PLAN_CATALOG: Record<SubscriptionTier, PlanEntitlementDefinition> =
   },
 };
 
+export const VOIP_ADDON_CONFIG = {
+  id: "voip_phone",
+  name: "Quoventra Phone (VoIP Add-on)",
+  currency: "CAD",
+  priceMonthly: 29,
+  priceMonthlyCents: 2900,
+  includedMinutesPerMonth: 500,
+  eligibleTiers: ["professional", "business"] as SubscriptionTier[],
+  highlights: [
+    "Dedicated Canadian/US +1 business phone number",
+    "Built-in browser softphone dialer & click-to-call",
+    "Custom call flows (business hours, forwarding & voicemail)",
+    "Missed-call auto-SMS & 500 voice minutes/month included",
+    "1-click Call-to-AI-Estimate from call notes & transcripts",
+  ],
+} as const;
+
 export const ORDERED_PLAN_TIERS: SubscriptionTier[] = [
   "free",
   "starter",

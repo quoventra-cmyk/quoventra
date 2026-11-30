@@ -106,6 +106,7 @@ export async function POST(request: NextRequest) {
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const businessId = session.metadata?.business_id;
+    const addon = session.metadata?.addon;
     const tier = session.metadata?.tier;
     const planId = session.metadata?.plan_id;
     const billingInterval =
@@ -115,7 +116,16 @@ export async function POST(request: NextRequest) {
         ? session.subscription
         : session.subscription?.id ?? null;
 
-    if (businessId && tier && planId) {
+    if (businessId && addon === "voip") {
+      await admin.database
+        .from("subscriptions")
+        .update({
+          voip_addon_active: true,
+          voip_stripe_subscription_id: stripeSubId,
+          voip_monthly_minute_limit: 500,
+        })
+        .eq("business_id", businessId);
+    } else if (businessId && tier && planId) {
       await upsertBusinessSubscription(admin, {
         businessId,
         planId,
@@ -146,10 +156,22 @@ export async function POST(request: NextRequest) {
   ) {
     const sub = event.data.object as Stripe.Subscription;
     const businessId = sub.metadata?.business_id;
+    const addon = sub.metadata?.addon;
     const tier = sub.metadata?.tier;
     const planId = sub.metadata?.plan_id;
 
-    if (businessId && tier && planId) {
+    if (businessId && addon === "voip") {
+      const isActiveVoip =
+        event.type !== "customer.subscription.deleted" &&
+        ["active", "trialing"].includes(sub.status);
+      await admin.database
+        .from("subscriptions")
+        .update({
+          voip_addon_active: isActiveVoip,
+          voip_stripe_subscription_id: sub.id,
+        })
+        .eq("business_id", businessId);
+    } else if (businessId && tier && planId) {
       const mappedStatus =
         event.type === "customer.subscription.deleted"
           ? "canceled"

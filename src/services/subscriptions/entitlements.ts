@@ -37,6 +37,11 @@ export interface BusinessEntitlements {
   allowAutomation: boolean;
   showViralBranding: boolean;
   showAds: boolean;
+  voipEligible: boolean;
+  voipAddonActive: boolean;
+  allowVoip: boolean;
+  voipMinuteLimit: number;
+  voipMinutesUsedThisMonth: number;
 }
 
 /**
@@ -71,7 +76,7 @@ export async function getBusinessEntitlements(
     insforge.database
       .from("subscriptions")
       .select(
-        "tier, status, billing_interval, current_period_end, cancel_at_period_end, plan:subscription_plans(*)"
+        "tier, status, billing_interval, current_period_end, cancel_at_period_end, voip_addon_active, voip_monthly_minute_limit, plan:subscription_plans(*)"
       )
       .eq("business_id", businessId)
       .maybeSingle(),
@@ -179,6 +184,11 @@ export async function getBusinessEntitlements(
         allowAutomation: true,
         showViralBranding: false,
         showAds: false,
+        voipEligible: true,
+        voipAddonActive: true,
+        allowVoip: true,
+        voipMinuteLimit: 999999,
+        voipMinutesUsedThisMonth: 0,
       };
     }
   }
@@ -186,6 +196,29 @@ export async function getBusinessEntitlements(
   const allowCustomBranding =
     rawPlan?.allow_custom_branding ?? catalog.allowCustomBranding;
   const allowAutomation = rawPlan?.allow_automation ?? catalog.allowAutomation;
+  const voipEligible = tier === "professional" || tier === "business";
+  const voipAddonActive = Boolean(
+    (subRow as { voip_addon_active?: boolean } | null)?.voip_addon_active
+  );
+  const voipMinuteLimit =
+    Number(
+      (subRow as { voip_monthly_minute_limit?: number } | null)
+        ?.voip_monthly_minute_limit
+    ) || 500;
+
+  let voipMinutesUsedThisMonth = 0;
+  if (voipEligible && voipAddonActive) {
+    const { data: callRows } = await insforge.database
+      .from("voip_call_logs")
+      .select("duration_seconds")
+      .eq("business_id", businessId)
+      .gte("created_at", monthStartIso);
+    const totalSecs = (callRows ?? []).reduce(
+      (sum, r) => sum + Number((r as { duration_seconds?: number }).duration_seconds ?? 0),
+      0
+    );
+    voipMinutesUsedThisMonth = Math.ceil(totalSecs / 60);
+  }
 
   return {
     tier,
@@ -212,5 +245,10 @@ export async function getBusinessEntitlements(
     allowAutomation,
     showViralBranding: !allowCustomBranding,
     showAds: rawPlan?.show_ads ?? catalog.showAds,
+    voipEligible,
+    voipAddonActive,
+    allowVoip: voipEligible && voipAddonActive,
+    voipMinuteLimit,
+    voipMinutesUsedThisMonth,
   };
 }

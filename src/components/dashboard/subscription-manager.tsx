@@ -7,6 +7,7 @@ import {
   CreditCard,
   ExternalLink,
   Loader2,
+  PhoneCall,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -20,7 +21,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { PLAN_CATALOG, type BillingInterval } from "@/config/pricing";
+import {
+  PLAN_CATALOG,
+  VOIP_ADDON_CONFIG,
+  type BillingInterval,
+} from "@/config/pricing";
 import { cn } from "@/lib/utils";
 import type { BusinessEntitlements } from "@/services/subscriptions/entitlements";
 import type { SubscriptionTier } from "@/types";
@@ -70,6 +75,26 @@ export function SubscriptionManager({
       const json = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !json.url) {
         setError(json.error ?? "Unable to start Stripe Checkout.");
+        return;
+      }
+      window.location.href = json.url;
+    } finally {
+      setLoadingTier(null);
+    }
+  }
+
+  async function handleVoipAddonCheckout() {
+    setError(null);
+    setLoadingTier("voip_addon");
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ addon: "voip" }),
+      });
+      const json = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setError(json.error ?? "Unable to start VoIP Add-on Checkout.");
         return;
       }
       window.location.href = json.url;
@@ -432,6 +457,54 @@ export function SubscriptionManager({
           );
         })}
       </div>
+      {/* Premium VoIP Phone Add-on Card */}
+      <Card className="border-primary/30 bg-primary/[0.02]">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <PhoneCall className="h-4 w-4 text-primary" />
+                {VOIP_ADDON_CONFIG.name}
+              </CardTitle>
+              <Badge variant={entitlements.allowVoip ? "success" : "secondary"}>
+                {entitlements.allowVoip
+                  ? "Active"
+                  : `+CA$${VOIP_ADDON_CONFIG.priceMonthly}/mo CAD`}
+              </Badge>
+            </div>
+            <CardDescription>
+              Built-in browser dialer, custom call flows, voicemail, missed-call
+              SMS, and 500 voice minutes/month. Available for Professional &amp;
+              Business plans.
+            </CardDescription>
+          </div>
+
+          <div className="shrink-0">
+            {entitlements.allowVoip ? (
+              <a href="/dashboard/phone">
+                <Button variant="outline">Open VoIP Phone System</Button>
+              </a>
+            ) : entitlements.voipEligible ? (
+              <Button
+                type="button"
+                disabled={loadingTier === "voip_addon"}
+                onClick={handleVoipAddonCheckout}
+              >
+                {loadingTier === "voip_addon" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <PhoneCall className="h-4 w-4" />
+                )}
+                Add VoIP Phone (+CA${VOIP_ADDON_CONFIG.priceMonthly}/mo)
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" disabled>
+                Requires Professional or Business
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+      </Card>
     </div>
   );
 }

@@ -27,6 +27,13 @@ const serverEnvSchema = publicEnvSchema.extend({
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  // Optional Twilio VoIP credentials (Phase 16 — Premium Phone Add-on)
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  TWILIO_API_KEY: z.string().optional(),
+  TWILIO_API_SECRET: z.string().optional(),
+  TWILIO_TWIML_APP_SID: z.string().optional(),
+  TWILIO_DEFAULT_CALLER_ID: z.string().optional(),
 });
 
 /**
@@ -90,4 +97,16 @@ export function isSupabaseConfigured(): boolean {
  */
 export function isInsForgeConfigured(): boolean {
   return isSupabaseConfigured();
+}
+
+/**
+ * Reports whether Twilio VoIP credentials are configured for live WebRTC calling.
+ */
+export function isTwilioConfigured(): boolean {
+  return Boolean(
+    process.env.TWILIO_ACCOUNT_SID?.trim() &&
+      process.env.TWILIO_API_KEY?.trim() &&
+      process.env.TWILIO_API_SECRET?.trim() &&
+      process.env.TWILIO_TWIML_APP_SID?.trim()
+  );
 }

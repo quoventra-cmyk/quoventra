@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Sparkles, Users } from "lucide-react";
+import { Check, PhoneCall, Sparkles, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
 import {
   COMPARISON_ROWS,
   ORDERED_PLANS,
+  VOIP_ADDON_CONFIG,
   type BillingInterval,
 } from "@/config/pricing";
 import { cn } from "@/lib/utils";
@@ -249,6 +250,48 @@ export function PricingGrid({ showComparison = true }: { showComparison?: boolea
             </Card>
           );
         })}
+      </div>
+
+      {/* Premium VoIP Phone System Add-on Banner */}
+      <div className="rounded-2xl border border-primary/30 bg-gradient-to-r from-primary/[0.06] via-background to-purple-500/[0.06] p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div className="space-y-3 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="gap-1">
+              <PhoneCall className="h-3 w-3" />
+              Premium Add-On
+            </Badge>
+            <Badge variant="outline">
+              Available for Professional &amp; Business
+            </Badge>
+          </div>
+          <h3 className="text-xl font-bold tracking-tight">
+            {VOIP_ADDON_CONFIG.name} — +CA${VOIP_ADDON_CONFIG.priceMonthly}/month CAD
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Add a built-in VoIP business phone system right inside Quoventra —
+            complete with call flows, browser dialer, click-to-call, voicemail,
+            and 1-click Call-to-AI-Estimate.
+          </p>
+          <ul className="grid gap-1.5 sm:grid-cols-2 text-xs text-muted-foreground pt-1">
+            {VOIP_ADDON_CONFIG.highlights.map((h) => (
+              <li key={h} className="flex items-start gap-1.5">
+                <Check className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
+                <span>{h}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="shrink-0 flex flex-col items-start lg:items-end gap-2">
+          <div className="text-2xl font-bold">
+            +CA${VOIP_ADDON_CONFIG.priceMonthly}
+            <span className="text-sm font-normal text-muted-foreground">
+              /mo CAD
+            </span>
+          </div>
+          <Link href="/register?plan=professional">
+            <Button>Get Started with Pro + VoIP</Button>
+          </Link>
+        </div>
       </div>
 
       {/* Transparent Feature & Usage Comparison Table */}
